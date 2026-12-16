@@ -64,6 +64,44 @@ function AdminPage() {
     setAccessCodes(data || []);
   };
 
+  const exportToCSV = () => {
+    if (applications.length === 0) {
+      alert("내보낼 데이터가 없습니다.");
+      return;
+    }
+
+    const headers = [
+      "신청일시", "이름", "연락처", "부스종류", "부스위치",
+      "작가트위터", "픽시브", "품목", "수량", "주소",
+      "요청사항", "상태", "관리자메모"
+    ];
+
+    const rows = applications.map((app) => [
+      new Date(app.created_at).toLocaleString("ko-KR"),
+      app.name,
+      app.contact,
+      app.booth_type,
+      app.booth_location || "",
+      app.artist_twitter || "",
+      app.pixiv || "",
+      `"${(app.items || "").replace(/"/g, '""')}"`,
+      app.quantity || "",
+      `"${(app.address || "").replace(/"/g, '""')}"`,
+      `"${(app.note || "").replace(/"/g, '""')}"`,
+      app.status || "대기",
+      `"${(app.admin_memo || "").replace(/"/g, '""')}"`,
+    ]);
+
+    const csvContent = [headers, ...rows].map(row => row.join(",")).join("\n");
+    const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `신청목록_${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   useEffect(() => {
     if (!isAuthenticated) return;
     const load = async () => {
@@ -230,10 +268,16 @@ function AdminPage() {
 
       <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
         <div className="flex gap-2 mb-8">
-          <button onClick={() => setTab("applications")} className={`px-5 py-2 rounded-lg font-bold ${tab === "applications" ? "bg-[#D9304A] text-white" : "bg-white border"}`}>
+          <button
+            onClick={() => setTab("applications")}
+            className={`px-5 py-2 rounded-lg font-bold ${tab === "applications" ? "bg-[#D9304A] text-white" : "bg-white border"}`}
+          >
             신청 목록
           </button>
-          <button onClick={() => setTab("codes")} className={`px-5 py-2 rounded-lg font-bold ${tab === "codes" ? "bg-[#D9304A] text-white" : "bg-white border"}`}>
+          <button
+            onClick={() => setTab("codes")}
+            className={`px-5 py-2 rounded-lg font-bold ${tab === "codes" ? "bg-[#D9304A] text-white" : "bg-white border"}`}
+          >
             접속 코드 관리
           </button>
         </div>
@@ -242,8 +286,19 @@ function AdminPage() {
           <p className="text-center">불러오는 중...</p>
         ) : tab === "applications" ? (
           <>
-            <h1 className="text-3xl font-black">신청 목록</h1>
-            <p className="mt-2 text-gray-600">총 {applications.length}건</p>
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="text-3xl font-black">신청 목록</h1>
+                <p className="mt-2 text-gray-600">총 {applications.length}건</p>
+              </div>
+              <button
+                onClick={exportToCSV}
+                className="rounded-lg bg-emerald-500 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-600"
+              >
+                엑셀로 다운로드
+              </button>
+            </div>
+
             {applications.length === 0 ? (
               <p className="mt-10 text-center text-gray-500">아직 신청이 없습니다.</p>
             ) : (
@@ -406,7 +461,6 @@ function AdminPage() {
                       )}
                     </div>
 
-                    {/* 관리자 메모 */}
                     <div className="mt-4 pt-4 border-t">
                       <div className="font-bold text-sm text-blue-600">관리자 메모</div>
                       <textarea
@@ -451,7 +505,10 @@ function AdminPage() {
                     </div>
                   </div>
                   <div className="flex gap-2">
-                    <button onClick={() => toggleCode(item.id, item.is_active)} className={`px-4 py-2 rounded-lg text-sm font-bold ${item.is_active ? "bg-gray-200" : "bg-green-500 text-white"}`}>
+                    <button
+                      onClick={() => toggleCode(item.id, item.is_active)}
+                      className={`px-4 py-2 rounded-lg text-sm font-bold ${item.is_active ? "bg-gray-200" : "bg-green-500 text-white"}`}
+                    >
                       {item.is_active ? "비활성화" : "활성화"}
                     </button>
                     <button onClick={() => deleteCode(item.id)} className="px-4 py-2 rounded-lg bg-red-500 text-white text-sm font-bold">삭제</button>
